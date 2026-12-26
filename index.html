@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cat Chess 3D — Animated Feline Tabletop Chess</title>
+    <meta
+      name="description"
+      content="Play a full 3D animated game of chess where every piece is an expressive, lively cat with custom animations, feline pounces, and an AI opponent."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23271e18'/%3E%3Cpath d='M16 26L14 11l12 9h12l12-9-2 15c3 4 4 8 4 13 0 10-9 17-20 17S12 49 12 39c0-5 1-9 4-13z' fill='%23f6eee0'/%3E%3Ccircle cx='24' cy='37' r='3.2' fill='%23b85c38'/%3E%3Ccircle cx='40' cy='37' r='3.2' fill='%23b85c38'/%3E%3Cpath d='M29 43h6l-3 3.5z' fill='%23d98984'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- 3D Viewport -->
+      <main id="canvas-stage" class="canvas-stage" aria-label="3D Cat Chessboard">
+        <canvas id="chess-canvas"></canvas>
+
+        <!-- Top Minimal Floating Header -->
+        <header class="floating-header">
+          <div class="brand-lockup">
+            <h1 class="brand-title">Cat Chess <span class="brand-accent">3D</span></h1>
+            <p class="brand-subtitle">Siamese Ivory vs. Tuxedo Obsidian</p>
+          </div>
+
+          <div id="turn-banner" class="turn-banner" role="status" aria-live="polite">
+            <span id="turn-swatch" class="turn-swatch is-white" aria-hidden="true"></span>
+            <div class="turn-copy">
+              <span id="turn-label" class="turn-label">White to Move</span>
+              <span id="status-subtext" class="status-subtext">Select a cat to begin</span>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button id="btn-sound" class="icon-btn" type="button" title="Toggle sound effects" aria-pressed="true">
+              <span class="btn-icon" aria-hidden="true">♪</span>
+              <span class="btn-text">Sound On</span>
+            </button>
+            <button id="btn-panel-toggle" class="icon-btn" type="button" title="Toggle match drawer" aria-expanded="true">
+              <span class="btn-text">Match</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Bottom Camera & Quick Action Pill -->
+        <nav class="camera-dock" aria-label="Camera views and board actions">
+          <div class="dock-group" role="group" aria-label="Camera presets">
+            <button id="cam-white" class="dock-btn is-active" type="button">White</button>
+            <button id="cam-black" class="dock-btn" type="button">Black</button>
+            <button id="cam-side" class="dock-btn" type="button">Parlor</button>
+            <button id="cam-top" class="dock-btn" type="button">Top</button>
+          </div>
+          <span class="dock-divider" aria-hidden="true"></span>
+          <div class="dock-group" role="group" aria-label="Match actions">
+            <button id="btn-undo" class="dock-btn" type="button" disabled>Undo</button>
+            <button id="btn-new-game" class="dock-btn dock-btn-primary" type="button">New Match</button>
+          </div>
+        </nav>
+
+        <!-- Hover Piece Tooltip -->
+        <div id="piece-tooltip" class="piece-tooltip" hidden aria-hidden="true">
+          <span id="tooltip-name" class="tooltip-name"></span>
+          <span id="tooltip-square" class="tooltip-square"></span>
+        </div>
+
+        <!-- Subtle Orbit Hint -->
+        <div class="viewport-hint" aria-hidden="true">
+          Drag to orbit · Scroll to zoom · Click a cat to move
+        </div>
+      </main>
+
+      <!-- Collapsible Side Match Panel -->
+      <aside id="match-panel" class="match-panel" aria-label="Match controls and move history">
+        <section class="panel-section">
+          <h2 class="section-heading">Opponent</h2>
+          <div class="segmented-control" role="group" aria-label="Game mode">
+            <button id="mode-ai" class="seg-btn is-active" type="button">vs Cat AI</button>
+            <button id="mode-local" class="seg-btn" type="button">2 Players</button>
+          </div>
+
+          <div id="ai-options" class="ai-options">
+            <label class="field-label" for="ai-difficulty">AI Personality</label>
+            <select id="ai-difficulty" class="field-select">
+              <option value="easy">Sleepy Kitten (Easy)</option>
+              <option value="medium" selected>Clever Tabby (Medium)</option>
+              <option value="hard">Grandmaster Sphynx (Hard)</option>
+            </select>
+
+            <label class="field-label" for="player-color">Play As</label>
+            <select id="player-color" class="field-select">
+              <option value="w" selected>Siamese Ivory (White)</option>
+              <option value="b">Tuxedo Obsidian (Black)</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="panel-section">
+          <h2 class="section-heading">Captured Cats</h2>
+          <div class="captured-block">
+            <div class="captured-row">
+              <span class="captured-side-label">White captured</span>
+              <span id="adv-white" class="material-adv"></span>
+            </div>
+            <div id="captured-by-white" class="captured-tray" aria-label="Black pieces captured by White">
+              <span class="tray-empty">None yet</span>
+            </div>
+          </div>
+          <div class="captured-block">
+            <div class="captured-row">
+              <span class="captured-side-label">Black captured</span>
+              <span id="adv-black" class="material-adv"></span>
+            </div>
+            <div id="captured-by-black" class="captured-tray" aria-label="White pieces captured by Black">
+              <span class="tray-empty">None yet</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-section panel-history">
+          <div class="history-header">
+            <h2 class="section-heading">Move Ledger</h2>
+            <span id="move-count" class="move-count">0 moves</span>
+          </div>
+          <ol id="move-list" class="move-list" aria-label="Chess move history">
+            <li class="move-list-empty">Waiting for the opening paw...</li>
+          </ol>
+        </section>
+
+        <section class="panel-section panel-legend">
+          <h2 class="section-heading">Feline Court</h2>
+          <ul class="piece-legend">
+            <li><span class="legend-glyph">♔</span><strong>King</strong> · Crowned Lion-Cat</li>
+            <li><span class="legend-glyph">♕</span><strong>Queen</strong> · Tiara Empress</li>
+            <li><span class="legend-glyph">♖</span><strong>Rook</strong> · Turret Guardian</li>
+            <li><span class="legend-glyph">♗</span><strong>Bishop</strong> · Mitre Scholar</li>
+            <li><span class="legend-glyph">♘</span><strong>Knight</strong> · Leaping Cavalier</li>
+            <li><span class="legend-glyph">♙</span><strong>Pawn</strong> · Bell Kitten</li>
+          </ul>
+        </section>
+      </aside>
+
+      <!-- Promotion Modal -->
+      <div id="promotion-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="promo-title">
+        <div class="modal-card">
+          <h2 id="promo-title" class="modal-title">Kitten Coronation</h2>
+          <p class="modal-copy">Choose your kitten's royal promotion:</p>
+          <div class="promo-grid">
+            <button class="promo-choice" type="button" data-piece="q">
+              <span class="promo-glyph">♕</span>
+              <span class="promo-name">Queen</span>
+            </button>
+            <button class="promo-choice" type="button" data-piece="r">
+              <span class="promo-glyph">♖</span>
+              <span class="promo-name">Rook</span>
+            </button>
+            <button class="promo-choice" type="button" data-piece="b">
+              <span class="promo-glyph">♗</span>
+              <span class="promo-name">Bishop</span>
+            </button>
+            <button class="promo-choice" type="button" data-piece="n">
+              <span class="promo-glyph">♘</span>
+              <span class="promo-name">Knight</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Banner Modal -->
+      <div id="gameover-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <div class="modal-card gameover-card">
+          <p id="gameover-kicker" class="gameover-kicker">Checkmate</p>
+          <h2 id="gameover-title" class="modal-title">Siamese Ivory Triumphs</h2>
+          <p id="gameover-copy" class="modal-copy">The royal court celebrates with purrs and leaps.</p>
+          <div class="modal-actions">
+            <button id="btn-gameover-inspect" class="dock-btn" type="button">Inspect Board</button>
+            <button id="btn-gameover-rematch" class="dock-btn dock-btn-primary" type="button">Play Again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
